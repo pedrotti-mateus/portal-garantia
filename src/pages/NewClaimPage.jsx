@@ -65,7 +65,7 @@ const NewClaimPage = () => {
     const handleNewCustomerSubmit = (e) => {
         e.preventDefault();
         try {
-            if (!newCustomerData.name || !newCustomerData.doc) throw new Error('Nome e Documento são obrigatórios');
+            if (!newCustomerData.name || !newCustomerData.phone) throw new Error('Nome e Telefone são obrigatórios');
             addCustomer(newCustomerData);
             setShowNewCustomer(false);
             setNewCustomerData({ type: 'PF', name: '', doc: '', phone: '' });
@@ -221,12 +221,13 @@ const NewClaimPage = () => {
                                 />
                             </div>
                             <div className="input-group">
-                                <label>CPF/CNPJ</label>
+                                <label>Telefone</label>
                                 <input
                                     required
                                     className="input-control"
-                                    value={newCustomerData.doc}
-                                    onChange={e => setNewCustomerData({ ...newCustomerData, doc: e.target.value })}
+                                    value={newCustomerData.phone}
+                                    onChange={e => setNewCustomerData({ ...newCustomerData, phone: e.target.value })}
+                                    placeholder="(00) 00000-0000"
                                 />
                             </div>
                             <div className={styles.modalActions}>

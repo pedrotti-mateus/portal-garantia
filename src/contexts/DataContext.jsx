@@ -42,11 +42,23 @@ export const DataProvider = ({ children }) => {
 
     // Customer Actions
     const addCustomer = (customer) => {
-        // Check for duplicates (CPF/CNPJ)
-        if (customers.some(c => c.doc === customer.doc)) {
+        // Check for duplicates (CPF/CNPJ) only if doc is provided
+        if (customer.doc && customers.some(c => c.doc === customer.doc)) {
             throw new Error('Cliente já cadastrado com este CPF/CNPJ');
         }
         setCustomers(prev => [...prev, { ...customer, id: crypto.randomUUID() }]);
+    };
+
+    const updateCustomer = (id, updates) => {
+        // Check for duplicates if updating doc
+        if (updates.doc && customers.some(c => c.doc === updates.doc && c.id !== id)) {
+            throw new Error('Já existe outro cliente com este CPF/CNPJ');
+        }
+
+        setCustomers(prev => prev.map(c => {
+            if (c.id !== id) return c;
+            return { ...c, ...updates };
+        }));
     };
 
     const addCustomers = (newCustomers) => {
@@ -114,6 +126,7 @@ export const DataProvider = ({ children }) => {
     const value = {
         customers,
         addCustomer,
+        updateCustomer,
         addCustomers,
         removeCustomer,
         clearCustomers,

@@ -1,17 +1,18 @@
 import React, { useState, useRef } from 'react';
 import { useData } from '../contexts/DataContext';
 import { parseCustomerExcel } from '../utils/excel';
-import { Trash2, Upload, UserPlus, Search, FileSpreadsheet, AlertCircle } from 'lucide-react';
+import { Trash2, Upload, UserPlus, Search, FileSpreadsheet, AlertCircle, Edit } from 'lucide-react';
 import styles from '../styles/CustomerPage.module.css';
 
 const CustomerPage = () => {
-    const { customers, addCustomer, addCustomers, removeCustomer, clearCustomers } = useData();
+    const { customers, addCustomer, addCustomers, removeCustomer, clearCustomers, updateCustomer } = useData();
     const [formData, setFormData] = useState({
         type: 'PF',
         name: '',
         doc: '',
         phone: ''
     });
+    const [editingId, setEditingId] = useState(null);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
@@ -23,16 +24,42 @@ const CustomerPage = () => {
         setSuccess('');
 
         try {
-            if (!formData.name || !formData.doc) {
-                throw new Error('Nome e CPF/CNPJ são obrigatórios');
+            if (!formData.name) {
+                throw new Error('Nome é obrigatório');
             }
 
-            addCustomer(formData);
-            setSuccess('Cliente cadastrado com sucesso!');
+            if (editingId) {
+                updateCustomer(editingId, formData);
+                setSuccess('Cliente atualizado com sucesso!');
+                setEditingId(null);
+            } else {
+                addCustomer(formData);
+                setSuccess('Cliente cadastrado com sucesso!');
+            }
             setFormData({ type: 'PF', name: '', doc: '', phone: '' });
         } catch (err) {
             setError(err.message);
         }
+    };
+
+    const handleEdit = (customer) => {
+        setFormData({
+            type: customer.type,
+            name: customer.name,
+            doc: customer.doc || '',
+            phone: customer.phone || ''
+        });
+        setEditingId(customer.id);
+        setError('');
+        setSuccess('');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const handleCancelEdit = () => {
+        setFormData({ type: 'PF', name: '', doc: '', phone: '' });
+        setEditingId(null);
+        setError('');
+        setSuccess('');
     };
 
     const handleFileUpload = async (e) => {
@@ -53,7 +80,7 @@ const CustomerPage = () => {
 
     const filteredCustomers = customers.filter(c =>
         c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.doc.includes(searchTerm)
+        (c.doc && c.doc.includes(searchTerm))
     );
 
     return (
@@ -67,7 +94,7 @@ const CustomerPage = () => {
                 <div className="card">
                     <div className={styles.cardHeader}>
                         <UserPlus size={20} className={styles.icon} />
-                        <h2>Novo Cliente</h2>
+                        <h2>{editingId ? 'Editar Cliente' : 'Novo Cliente'}</h2>
                     </div>
 
                     <form onSubmit={handleSubmit}>
@@ -128,35 +155,46 @@ const CustomerPage = () => {
                             />
                         </div>
 
-                        <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                            Cadastrar Cliente
-                        </button>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            {editingId && (
+                                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={handleCancelEdit}>
+                                    Cancelar
+                                </button>
+                            )}
+                            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                                {editingId ? 'Salvar Alterações' : 'Cadastrar Cliente'}
+                            </button>
+                        </div>
                     </form>
 
-                    <div className={styles.divider}>
-                        <span>OU</span>
-                    </div>
+                    {!editingId && (
+                        <>
+                            <div className={styles.divider}>
+                                <span>OU</span>
+                            </div>
 
-                    <div className={styles.uploadSection}>
-                        <input
-                            type="file"
-                            accept=".xlsx, .xls"
-                            onChange={handleFileUpload}
-                            style={{ display: 'none' }}
-                            ref={fileInputRef}
-                        />
-                        <button
-                            className="btn btn-outline"
-                            style={{ width: '100%' }}
-                            onClick={() => fileInputRef.current.click()}
-                        >
-                            <FileSpreadsheet size={18} />
-                            Importar Excel
-                        </button>
-                        <small className={styles.helpText}>
-                            Colunas: Tipo; Razão Social/Nome; CNPJ/CPF; Telefone
-                        </small>
-                    </div>
+                            <div className={styles.uploadSection}>
+                                <input
+                                    type="file"
+                                    accept=".xlsx, .xls"
+                                    onChange={handleFileUpload}
+                                    style={{ display: 'none' }}
+                                    ref={fileInputRef}
+                                />
+                                <button
+                                    className="btn btn-outline"
+                                    style={{ width: '100%' }}
+                                    onClick={() => fileInputRef.current.click()}
+                                >
+                                    <FileSpreadsheet size={18} />
+                                    Importar Excel
+                                </button>
+                                <small className={styles.helpText}>
+                                    Colunas: Tipo; Razão Social/Nome; CNPJ/CPF; Telefone
+                                </small>
+                            </div>
+                        </>
+                    )}
 
                     {error && (
                         <div className={`${styles.alert} ${styles.alertError}`}>
@@ -216,7 +254,7 @@ const CustomerPage = () => {
                                         <th>Nome</th>
                                         <th>Documento</th>
                                         <th>Telefone</th>
-                                        <th style={{ width: '40px' }}></th>
+                                        <th style={{ width: '80px' }}></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -226,24 +264,33 @@ const CustomerPage = () => {
                                                 <div className={styles.customerName}>{customer.name}</div>
                                                 <div className={styles.customerType}>{customer.type}</div>
                                             </td>
-                                            <td>{customer.doc}</td>
-                                            <td>{customer.phone}</td>
+                                            <td>{customer.doc || '-'}</td>
+                                            <td>{customer.phone || '-'}</td>
                                             <td>
-                                                <button
-                                                    onClick={() => {
-                                                        if (window.confirm('Excluir este cliente?')) {
-                                                            try {
-                                                                removeCustomer(customer.id);
-                                                            } catch (e) {
-                                                                alert(e.message);
+                                                <div style={{ display: 'flex', gap: '0.25rem' }}>
+                                                    <button
+                                                        onClick={() => handleEdit(customer)}
+                                                        className={styles.editBtn}
+                                                        title="Editar"
+                                                    >
+                                                        <Edit size={16} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (window.confirm('Excluir este cliente?')) {
+                                                                try {
+                                                                    removeCustomer(customer.id);
+                                                                } catch (e) {
+                                                                    alert(e.message);
+                                                                }
                                                             }
-                                                        }
-                                                    }}
-                                                    className={styles.deleteBtn}
-                                                    title="Excluir"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                        }}
+                                                        className={styles.deleteBtn}
+                                                        title="Excluir"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
